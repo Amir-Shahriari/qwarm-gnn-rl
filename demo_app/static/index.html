@@ -279,17 +279,103 @@
     .field.grow { flex-basis: 100%; }
   }
 
-  /* ═══════════════════════ METRIC STRIP ═══════════════════════ */
-  .metric-strip {
+  /* ═══════════════════════ VERDICT ROW ═══════════════════════
+     The emotional hero. Two oversized cards carrying the one comparison the
+     whole demo exists to make, sized to read from across a booth. Everything
+     else on the page is deliberately quieter than this row.
+     ═══════════════════════════════════════════════════════════ */
+  .verdict-row {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+  .verdict {
+    position: relative; overflow: hidden;
+    background:
+      linear-gradient(160deg, rgb(var(--id-rgb) / .07), transparent 62%),
+      var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: var(--sp-5) var(--sp-6) var(--sp-4);
+    display: flex; flex-direction: column; gap: var(--sp-2);
+    min-width: 0;
+    transition: border-color var(--dur-slow) var(--ease-out),
+                box-shadow var(--dur-slow) var(--ease-out);
+  }
+  .verdict::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: var(--id);
+  }
+  /* Ignition (M3): the border blooms in the agent's own colour the moment a
+     verdict resolves. Colour-redundant — the badge text changes too. */
+  .verdict.lit {
+    border-color: rgb(var(--id-rgb) / .5);
+    box-shadow: 0 0 0 1px rgb(var(--id-rgb) / .22),
+                0 14px 44px -16px rgb(var(--id-rgb) / .5);
+  }
+  .verdict-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+  .verdict-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex: none;
+    background: var(--id); box-shadow: 0 0 12px var(--id);
+  }
+  .verdict-who {
+    font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .verdict-tag {
+    margin-left: auto; flex: none;
+    font-size: var(--fs-label); font-weight: 650; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text-faint);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+    white-space: nowrap;
+  }
+
+  /* Class names below are shared with the secondary metric row so that
+     setStat() stays a single code path for both. */
+  .stat-v {
+    font-family: var(--font-mono);
+    font-weight: 650; line-height: 1.05; letter-spacing: -.03em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict .stat-v { font-size: var(--fs-display); }
+  .stat-v.ok   { color: var(--ok); }
+  .stat-v.bad  { color: var(--fail); }
+  .stat-v.info { color: var(--dijk); }
+  .stat-v.idle { color: var(--text-faint); }
+  .stat-sub {
+    font-size: var(--fs-readout); color: var(--text-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Live per-step readout — ticks as the scrubber advances. Every value here
+     is read out of the server's own per-decision series (cum_cost,
+     step_latency_ms); nothing is interpolated or estimated. */
+  .live-row {
+    display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4);
+    margin-top: auto; padding-top: var(--sp-3);
+    border-top: 1px solid var(--line-soft);
+    font-family: var(--font-mono); font-size: var(--fs-readout);
+    font-variant-numeric: tabular-nums;
+  }
+  .live-row .live-k {
+    color: var(--text-faint); font-size: 11px;
+    text-transform: uppercase; letter-spacing: .07em; margin-right: 5px;
+  }
+  .live-row .live-v { color: var(--text); font-weight: 600; }
+  .live-row .live-v.dim { color: var(--text-faint); }
+
+  /* ═══════════════════════ METRIC ROW ═══════════════════════ */
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--sp-3);
   }
   .stat {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: 14px 18px;
+    padding: var(--sp-3) var(--sp-4);
     display: flex; flex-direction: column; gap: 2px;
     min-width: 0;
     position: relative; overflow: hidden;
@@ -303,23 +389,11 @@
     text-transform: uppercase; color: var(--text-dim);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .stat-v {
-    font-family: var(--font-mono);
-    /* Larger than the surrounding UI so the headline reach/gap/latency numbers
-       stay legible from ~2 m at a conference booth. */
-    font-size: clamp(26px, 2.4vw, 34px);
-    font-weight: 650; line-height: 1.15; letter-spacing: -.02em;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-  }
-  .stat-v.ok   { color: var(--ok); }
-  .stat-v.bad  { color: var(--fail); }
-  .stat-v.info { color: var(--dijk); }
-  .stat-v.idle { color: var(--text-faint); }
-  .stat-sub { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .stat-v { font-size: var(--fs-metric); }
 
-  @media (max-width: 1100px) { .metric-strip { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-  @media (max-width: 560px)  { .metric-strip { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 1100px) { .metric-row { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 860px)  { .verdict-row { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 560px)  { .metric-row  { grid-template-columns: minmax(0,1fr); } }
 
   /* ═══════════════════════ LEGEND ═══════════════════════ */
   .legend {
@@ -784,18 +858,43 @@
 
     <div class="msg error" id="reachError"></div>
 
-    <!-- ── Top metric strip ── -->
-    <section class="metric-strip">
-      <article class="stat" id="statWarm" style="--stat-accent: var(--warm);">
-        <span class="stat-k">Warm agent — reach</span>
+    <!-- ── Verdict row: the hero comparison ── -->
+    <section class="verdict-row">
+      <article class="verdict" id="statWarm"
+               style="--id: var(--warm); --id-rgb: var(--warm-rgb);">
+        <div class="verdict-head">
+          <span class="verdict-dot"></span>
+          <span class="verdict-who">Warm agent</span>
+          <span class="verdict-tag">demonstration-assisted</span>
+        </div>
         <span class="stat-v idle" id="mWarmV">—</span>
         <span class="stat-sub" id="mWarmSub">awaiting run</span>
+        <div class="live-row">
+          <span><span class="live-k">cost</span><span class="live-v dim" id="warmLiveCost">—</span></span>
+          <span><span class="live-k">step</span><span class="live-v dim" id="warmLiveStep">—</span></span>
+          <span><span class="live-k">Δt</span><span class="live-v dim" id="warmLiveLat">—</span></span>
+        </div>
       </article>
-      <article class="stat" id="statCold" style="--stat-accent: var(--cold);">
-        <span class="stat-k">Cold agent — reach</span>
+
+      <article class="verdict" id="statCold"
+               style="--id: var(--cold); --id-rgb: var(--cold-rgb);">
+        <div class="verdict-head">
+          <span class="verdict-dot"></span>
+          <span class="verdict-who">Cold agent</span>
+          <span class="verdict-tag">demonstration-free</span>
+        </div>
         <span class="stat-v idle" id="mColdV">—</span>
         <span class="stat-sub" id="mColdSub">awaiting run</span>
+        <div class="live-row">
+          <span><span class="live-k">cost</span><span class="live-v dim" id="coldLiveCost">—</span></span>
+          <span><span class="live-k">step</span><span class="live-v dim" id="coldLiveStep">—</span></span>
+          <span><span class="live-k">Δt</span><span class="live-v dim" id="coldLiveLat">—</span></span>
+        </div>
       </article>
+    </section>
+
+    <!-- ── Secondary aggregates ── -->
+    <section class="metric-row">
       <article class="stat" id="statRatio" style="--stat-accent: var(--dijk);">
         <span class="stat-k">Warm optimality gap</span>
         <span class="stat-v idle" id="mRatioV">—</span>
@@ -804,7 +903,12 @@
       <article class="stat" id="statLat" style="--stat-accent: var(--accent);">
         <span class="stat-k">Inference latency</span>
         <span class="stat-v idle" id="mLatV">—</span>
-        <span class="stat-sub" id="mLatSub">warm, per decision</span>
+        <span class="stat-sub" id="mLatSub">warm, mean per decision</span>
+      </article>
+      <article class="stat" id="statDijk" style="--stat-accent: var(--dijk);">
+        <span class="stat-k">Dijkstra optimal</span>
+        <span class="stat-v idle" id="mDijkV">—</span>
+        <span class="stat-sub" id="mDijkSub">reference cost</span>
       </article>
     </section>
 
@@ -1773,7 +1877,12 @@ function renderMetrics() {
   setStat('mLatV', 'mLatSub',
     w.mean_latency_ms != null ? w.mean_latency_ms.toFixed(2) + ' ms' : '—',
     w.mean_latency_ms != null ? 'info' : 'idle',
-    `warm, per decision · encode ${w.encode_ms != null ? w.encode_ms.toFixed(0) + ' ms' : '—'}`);
+    `warm, mean per decision · encode ${w.encode_ms != null ? w.encode_ms.toFixed(0) + ' ms' : '—'}`);
+
+  setStat('mDijkV', 'mDijkSub',
+    fmtCost(d.cost),
+    uns ? 'idle' : 'info',
+    uns ? 'no path exists' : `optimal reference · ${(d.path || []).length} nodes`);
 
   // ── panel footers ──
   document.getElementById('warmFoot').innerHTML = footHtml(w, uns);
@@ -1835,7 +1944,16 @@ function clearMetrics() {
   setStat('mWarmV',  'mWarmSub',  '—', 'idle', 'awaiting run');
   setStat('mColdV',  'mColdSub',  '—', 'idle', 'awaiting run');
   setStat('mRatioV', 'mRatioSub', '—', 'idle', '× Dijkstra optimal cost');
-  setStat('mLatV',   'mLatSub',   '—', 'idle', 'warm, per decision');
+  setStat('mLatV',   'mLatSub',   '—', 'idle', 'warm, mean per decision');
+  setStat('mDijkV',  'mDijkSub',  '—', 'idle', 'reference cost');
+  ['statWarm', 'statCold'].forEach(id => document.getElementById(id).classList.remove('lit'));
+  ['warm', 'cold'].forEach(who => {
+    ['Cost', 'Step', 'Lat'].forEach(k => {
+      const el = document.getElementById(who + 'Live' + k);
+      el.textContent = '—';
+      el.className = 'live-v dim';
+    });
+  });
   ['warmFoot', 'coldFoot', 'dijkFoot'].forEach(id => {
     document.getElementById(id).innerHTML = '<span class="kv"><span class="v dim">—</span></span>';
   });
