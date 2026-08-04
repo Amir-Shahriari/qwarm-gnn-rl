@@ -306,12 +306,21 @@
     content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
     background: var(--id);
   }
-  /* Ignition (M3): the border blooms in the agent's own colour the moment a
-     verdict resolves. Colour-redundant — the badge text changes too. */
+  /* Ignition (M3): the border blooms the moment a verdict resolves, in the
+     OUTCOME's colour rather than the agent's, so a failed warm run reads as
+     failure. Colour-redundant — the verdict word itself changes too. */
+  .verdict { --lit-rgb: var(--id-rgb); }
+  .verdict.lit.ok  { --lit-rgb: var(--ok-rgb); }
+  .verdict.lit.bad { --lit-rgb: var(--fail-rgb); }
   .verdict.lit {
-    border-color: rgb(var(--id-rgb) / .5);
-    box-shadow: 0 0 0 1px rgb(var(--id-rgb) / .22),
-                0 14px 44px -16px rgb(var(--id-rgb) / .5);
+    border-color: rgb(var(--lit-rgb) / .5);
+    box-shadow: 0 0 0 1px rgb(var(--lit-rgb) / .22),
+                0 14px 44px -16px rgb(var(--lit-rgb) / .5);
+  }
+  .verdict.lit .stat-v { animation: ignite var(--dur-ignite) var(--ease-out) both; }
+  @keyframes ignite {
+    from { opacity: 0; transform: scale(.94) translateY(6px); }
+    to   { opacity: 1; transform: none; }
   }
   .verdict-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   .verdict-dot {
@@ -1413,6 +1422,7 @@ function _updateWarmLabel() {
 function invalidateRun() {
   _reach = null;
   _staticCv = null;
+  _tweenGen++;              // abandon any count-up still in flight
   clearAlarm();
   stopPlay();
   _animStep = 0; _animFrac = 0; _maxStep = 0;
@@ -1494,6 +1504,7 @@ async function runReach() {
   const myController = _inFlightController;
 
   stopPlay();
+  _tweenGen++;              // abandon any count-up from the previous run
   clearCanvases();
   clearMetrics();
   hideMsg('reachError');
@@ -1720,6 +1731,7 @@ function renderAll() {
   renderCanvas('cvWarm', _reach.warm, COL().warm, false, null,      'circle');
   renderCanvas('cvCold', _reach.cold, COL().cold, false, COLD_DASH, 'square');
   renderCanvas('cvDijk', null,        COL().dijk, true,  DIJK_DOT,  null);
+  renderLive();
 }
 
 /* A path head marked by shape as well as colour: warm = circle, cold = square. */
@@ -2022,24 +2034,32 @@ function renderMetrics() {
     uns ? 'idle' : (c.reached ? 'ok' : 'bad'),
     reachDetail(c, uns));
 
+  // ── verdict ignition (M3) — outcome colour, re-armed on every run ──
+  [['statWarm', w], ['statCold', c]].forEach(([id, a]) => {
+    const el = document.getElementById(id);
+    el.classList.remove('lit', 'ok', 'bad');
+    void el.offsetWidth;                       // reflow so the keyframe re-runs
+    el.classList.add('lit', uns ? 'bad' : (a.reached ? 'ok' : 'bad'));
+  });
+
   // Optimality gap stays visible at all times — strength and limitation in one view.
   const ratio = w.cost_ratio_vs_dijkstra;
-  setStat('mRatioV', 'mRatioSub',
-    fmtRatio(ratio),
+  setStatTween('mRatioV', 'mRatioSub', ratio, fmtRatio,
     ratio == null ? 'idle' : 'info',
     ratio == null
       ? (uns ? 'no path exists — undefined' : 'warm did not reach — undefined')
       : `× Dijkstra optimal (${fmtCost(d.cost)})`);
 
-  setStat('mLatV', 'mLatSub',
-    w.mean_latency_ms != null ? w.mean_latency_ms.toFixed(2) + ' ms' : '—',
+  setStatTween('mLatV', 'mLatSub', w.mean_latency_ms,
+    v => (v != null ? v.toFixed(2) + ' ms' : '—'),
     w.mean_latency_ms != null ? 'info' : 'idle',
     `warm, mean per decision · encode ${w.encode_ms != null ? w.encode_ms.toFixed(0) + ' ms' : '—'}`);
 
-  setStat('mDijkV', 'mDijkSub',
-    fmtCost(d.cost),
+  setStatTween('mDijkV', 'mDijkSub', d.cost, fmtCost,
     uns ? 'idle' : 'info',
     uns ? 'no path exists' : `optimal reference · ${(d.path || []).length} nodes`);
+
+  renderLive();
 
   // ── panel footers ──
   document.getElementById('warmFoot').innerHTML = footHtml(w, uns);
@@ -2069,6 +2089,74 @@ function setStat(vId, subId, value, cls, sub) {
   v.textContent = value;
   v.className = 'stat-v ' + cls;
   document.getElementById(subId).textContent = sub;
+}
+
+/* ── Counter tick (M2) ─────────────────────────────────────────────────
+   Counts an aggregate up to its final value on load. The tween is presentation
+   only: it always LANDS on fmt(target) computed from the server's own number,
+   never on an interpolated one, and any in-flight tween is abandoned when a new
+   run supersedes it. A reduced-motion viewer gets the final value immediately.
+   ─────────────────────────────────────────────────────────────────────── */
+let _tweenGen = 0;
+
+function setStatTween(vId, subId, target, fmt, cls, sub) {
+  const v = document.getElementById(vId);
+  v.className = 'stat-v ' + cls;
+  document.getElementById(subId).textContent = sub;
+
+  if (target == null || !isFinite(target) || reduceMotion()) {
+    v.textContent = fmt(target);
+    return;
+  }
+  const gen = _tweenGen;
+  const t0 = performance.now();
+  const step = () => {
+    if (gen !== _tweenGen) return;                 // superseded by a newer run
+    const p = Math.min(1, (performance.now() - t0) / 460);
+    if (p >= 1) { v.textContent = fmt(target); return; }   // exact landing
+    v.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ── Live per-step readout ─────────────────────────────────────────────
+   Indexes the server's own per-decision series (cum_cost, step_latency_ms),
+   so the cost shown at step i is the cost the server accrued arriving at
+   step i — not an estimate, and not the aggregate divided by anything. This
+   is what makes warm's gentle climb against cold's blow-up visible while
+   scrubbing rather than only at the end.
+   ─────────────────────────────────────────────────────────────────────── */
+function renderLive() {
+  if (!_reach) return;
+  updateLiveFor('warm', _reach.warm);
+  updateLiveFor('cold', _reach.cold);
+}
+
+function updateLiveFor(who, a) {
+  const path = a.path || [];
+  const cum  = a.cum_cost || [];
+  const lat  = a.step_latency_ms || [];
+  const last = Math.max(0, path.length - 1);
+  const i    = Math.min(_animStep, last);
+
+  // Once this agent has run out of path the readout freezes and dims — the
+  // other agent may still be moving, and a frozen bright number would read as
+  // if it were still updating.
+  const done = i >= last;
+  const cls  = 'live-v' + (done ? ' dim' : '');
+
+  const set = (id, txt, ok) => {
+    const el = document.getElementById(id);
+    el.textContent = ok ? txt : '—';
+    el.className = ok ? cls : 'live-v dim';
+  };
+
+  set(who + 'LiveCost', i < cum.length ? cum[i].toFixed(1) : '', i < cum.length);
+  set(who + 'LiveStep', `${i} / ${last}`, path.length > 0);
+  // lat[i-1] is the decision that produced the move INTO path[i].
+  set(who + 'LiveLat', i > 0 && i - 1 < lat.length ? lat[i - 1].toFixed(2) + ' ms' : '',
+      i > 0 && i - 1 < lat.length);
 }
 
 function kv(k, v, cls) {
@@ -2103,7 +2191,8 @@ function clearMetrics() {
   setStat('mRatioV', 'mRatioSub', '—', 'idle', '× Dijkstra optimal cost');
   setStat('mLatV',   'mLatSub',   '—', 'idle', 'warm, mean per decision');
   setStat('mDijkV',  'mDijkSub',  '—', 'idle', 'reference cost');
-  ['statWarm', 'statCold'].forEach(id => document.getElementById(id).classList.remove('lit'));
+  ['statWarm', 'statCold'].forEach(id =>
+    document.getElementById(id).classList.remove('lit', 'ok', 'bad'));
   ['warm', 'cold'].forEach(who => {
     ['Cost', 'Step', 'Lat'].forEach(k => {
       const el = document.getElementById(who + 'Live' + k);
