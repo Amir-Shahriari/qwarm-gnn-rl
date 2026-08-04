@@ -209,7 +209,15 @@ def _rollout(
     """Greedy rollout with epsilon=0.0.
 
     Returns dict with:
-      path, reached, steps, cost, raw_cost, encode_ms, mean_latency_ms
+      path, reached, steps, cost, raw_cost, encode_ms, mean_latency_ms,
+      cum_cost, step_latency_ms
+
+    `cum_cost[i]` is the real composite cost accrued on arrival at `path[i]`
+    (so `cum_cost[0] == 0.0` and `cum_cost[-1] == raw_cost`), and
+    `step_latency_ms[i]` is the measured decision time for the move from
+    `path[i]` to `path[i + 1]`. Both are the same per-decision quantities the
+    aggregates below are reduced from — surfaced, not recomputed — so the UI
+    can report a running value without inventing one.
     """
     data = dynamic_graph_to_pyg(g, device=agent.device)
 
@@ -223,6 +231,7 @@ def _rollout(
     path = [current]
     visited: set[str] = {current}
     total_cost = 0.0
+    cum_cost: list[float] = [0.0]
     decide_times: list[float] = []
 
     hit_step_budget = False
@@ -251,6 +260,7 @@ def _rollout(
         edata = g.graph[current][chosen]
         step_cost = edata["distance"] + 0.1 * edata["time"] + g.nodes[chosen]["node_penalty"]
         total_cost += step_cost
+        cum_cost.append(total_cost)
 
         current = chosen
         path.append(current)
@@ -268,6 +278,8 @@ def _rollout(
         "steps": len(path) - 1,
         "cost": total_cost if reached else float("inf"),
         "raw_cost": total_cost,
+        "cum_cost": cum_cost,
+        "step_latency_ms": decide_times,
         "encode_ms": encode_ms,
         "mean_latency_ms": mean_latency_ms,
         "hit_step_budget": hit_step_budget,
@@ -322,7 +334,10 @@ def _rollout_blocked(
     blocked: frozenset[str],
     max_steps: int = 500,
 ) -> dict:
-    """Greedy rollout that treats nodes in `blocked` as inactive."""
+    """Greedy rollout that treats nodes in `blocked` as inactive.
+
+    Emits the same per-step `cum_cost` / `step_latency_ms` series as `_rollout`.
+    """
     saved_active = {nid: g.nodes[nid]["active"] for nid in blocked if nid in g.nodes}
     for nid in saved_active:
         g.nodes[nid]["active"] = False
@@ -342,6 +357,7 @@ def _rollout_blocked(
     path = [current]
     visited: set[str] = {current}
     total_cost = 0.0
+    cum_cost: list[float] = [0.0]
     decide_times: list[float] = []
 
     hit_step_budget = False
@@ -367,6 +383,7 @@ def _rollout_blocked(
         edata = g.graph[current][chosen]
         step_cost = edata["distance"] + 0.1 * edata["time"] + g.nodes[chosen]["node_penalty"]
         total_cost += step_cost
+        cum_cost.append(total_cost)
         current = chosen
         path.append(current)
         visited.add(current)
@@ -382,6 +399,8 @@ def _rollout_blocked(
         "steps": len(path) - 1,
         "cost": total_cost if reached else float("inf"),
         "raw_cost": total_cost,
+        "cum_cost": cum_cost,
+        "step_latency_ms": decide_times,
         "encode_ms": encode_ms,
         "mean_latency_ms": mean_latency_ms,
         "hit_step_budget": hit_step_budget,
@@ -461,6 +480,8 @@ def _build_wire_format(
         "steps": warm_res["steps"],
         "cost": warm_res["cost"],
         "raw_cost": warm_res["raw_cost"],
+        "cum_cost": warm_res["cum_cost"],
+        "step_latency_ms": warm_res["step_latency_ms"],
         "cost_ratio_vs_dijkstra": warm_ratio,
         "mean_latency_ms": warm_res["mean_latency_ms"],
         "encode_ms": warm_res["encode_ms"],
@@ -480,6 +501,8 @@ def _build_wire_format(
         "steps": cold_res["steps"],
         "cost": cold_res["cost"],
         "raw_cost": cold_res["raw_cost"],
+        "cum_cost": cold_res["cum_cost"],
+        "step_latency_ms": cold_res["step_latency_ms"],
         "cost_ratio_vs_dijkstra": cold_ratio,
         "mean_latency_ms": cold_res["mean_latency_ms"],
         "encode_ms": cold_res["encode_ms"],
@@ -603,6 +626,8 @@ def _load_one_scenario(
                         "steps": ores["steps"],
                         "cost": ores["cost"],
                         "raw_cost": ores["raw_cost"],
+                        "cum_cost": ores["cum_cost"],
+                        "step_latency_ms": ores["step_latency_ms"],
                         "cost_ratio_vs_dijkstra": oratio,
                         "mean_latency_ms": ores["mean_latency_ms"],
                         "encode_ms": ores["encode_ms"],
@@ -1010,6 +1035,8 @@ async def post_sandbox(req: SandboxRequest):
         "steps": warm_res["steps"],
         "cost": warm_res["cost"],
         "raw_cost": warm_res["raw_cost"],
+        "cum_cost": warm_res["cum_cost"],
+        "step_latency_ms": warm_res["step_latency_ms"],
         "cost_ratio_vs_dijkstra": warm_ratio,
         "mean_latency_ms": warm_res["mean_latency_ms"],
         "encode_ms": warm_res["encode_ms"],
@@ -1030,6 +1057,8 @@ async def post_sandbox(req: SandboxRequest):
         "steps": cold_res["steps"],
         "cost": cold_res["cost"],
         "raw_cost": cold_res["raw_cost"],
+        "cum_cost": cold_res["cum_cost"],
+        "step_latency_ms": cold_res["step_latency_ms"],
         "cost_ratio_vs_dijkstra": cold_ratio,
         "mean_latency_ms": cold_res["mean_latency_ms"],
         "encode_ms": cold_res["encode_ms"],
