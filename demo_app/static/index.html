@@ -177,10 +177,10 @@
   }
 
   /* ═══════════════════════ SHELL ═══════════════════════ */
-  main { max-width: var(--shell); margin: 0 auto; padding: var(--sp-5); }
+  main { max-width: var(--shell); margin: 0 auto; padding: var(--sp-4) var(--sp-5) var(--sp-5); }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
-  .stack > * + * { margin-top: var(--sp-4); }
+  .stack > * + * { margin-top: var(--sp-3); }
 
   /* ═══════════════════════ TOOLBAR ═══════════════════════
      Full-width and decoupled from the canvas grid: a 2-column grid
@@ -197,7 +197,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: var(--sp-4) var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
   }
   .tb-cluster { display: flex; align-items: flex-end; gap: var(--sp-3); min-width: 0; }
   .tb-cluster.selection { flex: 1 1 auto; }
@@ -296,7 +296,7 @@
       var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: var(--sp-5) var(--sp-6) var(--sp-4);
+    padding: var(--sp-4) var(--sp-5) var(--sp-3);
     display: flex; flex-direction: column; gap: var(--sp-2);
     min-width: 0;
     transition: border-color var(--dur-slow) var(--ease-out),
@@ -450,10 +450,10 @@
   }
   .panel-head {
     display: flex; align-items: center; gap: var(--sp-2);
-    padding: 11px var(--sp-4);
+    padding: 8px var(--sp-4);
     border-bottom: 1px solid var(--line-soft);
     background: linear-gradient(180deg, rgba(255,255,255,.022), transparent);
-    min-height: 46px;
+    min-height: 40px;
   }
   .panel-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); flex: none; box-shadow: 0 0 10px var(--dot); }
   .panel-head h3 {
@@ -480,7 +480,16 @@
     padding: 2px 7px; border-radius: 999px; white-space: nowrap; flex: none;
   }
 
-  .canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--bg); }
+  /* Square by preference, but capped so the whole comparison — verdicts,
+     canvases, and the scrubber — clears a 1080p projector without scrolling.
+     The scrubber is the primary interaction; it must never be below the fold.
+     buildTransform() fits the graph into whatever box it gets and centres it,
+     so a non-square canvas letterboxes rather than distorting. */
+  .canvas-wrap {
+    position: relative; width: 100%;
+    aspect-ratio: 1 / 1; max-height: min(38vh, 440px);
+    background: var(--bg);
+  }
   .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
   .panel-foot {
@@ -505,7 +514,7 @@
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     /* headroom for the marker captions, which sit above the rail */
-    padding: 28px var(--sp-4) 14px;
+    padding: 24px var(--sp-4) 12px;
   }
   .scrubber > label {
     font-size: 10px; font-weight: 650; letter-spacing: .09em;
@@ -551,6 +560,9 @@
     font-family: var(--font-mono); font-size: 10px; font-weight: 700;
     letter-spacing: .06em; color: var(--mk); white-space: nowrap;
   }
+  /* A run that ends at either extreme would push its caption off the rail. */
+  .scrub-mark.at-end::after   { left: auto; right: 0; transform: none; }
+  .scrub-mark.at-start::after { left: 0; transform: none; }
   .scrub-count {
     font-family: var(--font-mono); font-variant-numeric: tabular-nums;
     font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap;
@@ -630,15 +642,15 @@
     display: flex; align-items: center; gap: 11px;
     background: linear-gradient(90deg, var(--accent-dim), transparent 72%), var(--surface);
     border: 1px solid rgb(var(--accent-rgb) / .30); border-left: 3px solid var(--accent);
-    border-radius: var(--r-md); padding: 11px var(--sp-4);
-    font-size: 13px; color: var(--text);
+    border-radius: var(--r-md); padding: 8px var(--sp-4);
+    font-size: 12.5px; color: var(--text);
   }
-  .same-graph-bar .sg-ico { font-size: 19px; color: var(--accent); flex: none; line-height: 1; }
+  .same-graph-bar .sg-ico { font-size: 16px; color: var(--accent); flex: none; line-height: 1; }
 
   #guidedBar {
     display: none; align-items: center; gap: var(--sp-4); flex-wrap: wrap;
     background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-lg); padding: var(--sp-2) var(--sp-4);
   }
   #guidedBar .gb-left { display: flex; align-items: center; gap: var(--sp-3); }
   #guidedBar .gb-step { font-size: 12px; font-weight: 650; color: var(--text-dim); white-space: nowrap; }
@@ -729,6 +741,27 @@
      snaps the head between nodes. The completed paths, the dead-end halo and
      x, the step chip, and every metric still render, so no information in
      this demo is ever carried by movement alone. */
+  /* ═══════════════════ BOOTH / PROJECTOR FIT ═══════════════════
+     A booth projector is 1080p and browser chrome takes ~95px of it, leaving
+     roughly 985px. At that height the verdict row, the three canvases, and the
+     scrubber together overflow by ~180px, which would put the scrubber — the
+     thing the presenter drives — off screen.
+
+     Below ~1100px of viewport height, trade canvas size for keeping the whole
+     comparison on one screen. Taller displays keep the larger canvases.
+     ═══════════════════════════════════════════════════════════════ */
+  @media (max-height: 1100px) {
+    /* Drive the canvas from height and let width follow, so the square graph
+       fills its box instead of letterboxing inside an over-wide one. */
+    .canvas-wrap        { width: 25vh; height: 25vh; max-height: none; margin: 0 auto; }
+    .verdict            { padding: var(--sp-3) var(--sp-5); }
+    .verdict .stat-v    { font-size: clamp(38px, 4vw, 62px); }
+    .metric-row .stat   { padding: var(--sp-2) var(--sp-4); }
+    .stack > * + *      { margin-top: var(--sp-2); }
+    .panel-foot         { padding: 7px var(--sp-4); min-height: 34px; }
+    .scrubber           { padding: 22px var(--sp-4) 10px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .01ms !important;
@@ -2262,11 +2295,13 @@ function renderScrubMarks() {
     if (a.reached) return;
     const at = Math.max(0, (a.path || []).length - 1);
     if (at <= 0 || at > _maxStep) return;
+    const frac = at / _maxStep;
     const el = document.createElement('div');
-    el.className = 'scrub-mark';
+    el.className = 'scrub-mark'
+      + (frac > 0.85 ? ' at-end' : frac < 0.15 ? ' at-start' : '');
     el.style.setProperty('--mk', a.hit_step_budget ? 'var(--warn)' : 'var(--fail)');
     // Half the thumb width (10px) inset at each end = the thumb centre's travel.
-    el.style.left = `calc(10px + (100% - 20px) * ${at / _maxStep})`;
+    el.style.left = `calc(10px + (100% - 20px) * ${frac})`;
     el.dataset.label = `${who === 'warm' ? 'WARM' : 'COLD'} ${a.hit_step_budget ? 'BUDGET' : 'DEAD END'} @${at}`;
     el.title = a.hit_step_budget
       ? `${who} exhausted its step budget at step ${at}`
