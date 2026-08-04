@@ -693,8 +693,19 @@
     font-size: 13px;
   }
 
+  /* Reduced motion resolves to a STATIC, fully-informative frame, not to a
+     faster one. CSS transitions collapse here; the canvas side is handled in
+     JS by reduceMotion(), which drops the comet tail and the alarm rings and
+     snaps the head between nodes. The completed paths, the dead-end halo and
+     x, the step chip, and every metric still render, so no information in
+     this demo is ever carried by movement alone. */
   @media (prefers-reduced-motion: reduce) {
-    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 </style>
 </head>
@@ -1159,7 +1170,7 @@ function onLayoutResize() {
   requestAnimationFrame(() => {
     _resizeQueued = false;
     fitReachCanvases();
-    if (_reach) { buildTransform(); renderAll(); }
+    if (_reach) { buildTransform(); buildStaticLayer(); renderAll(); }
     const sbCv = document.getElementById('cvSandbox');
     fitCanvas(sbCv);
     if (_sbGrid) {
@@ -1401,6 +1412,8 @@ function _updateWarmLabel() {
 
 function invalidateRun() {
   _reach = null;
+  _staticCv = null;
+  clearAlarm();
   stopPlay();
   _animStep = 0; _animFrac = 0; _maxStep = 0;
   const slider = document.getElementById('stepSlider');
@@ -1517,6 +1530,8 @@ async function runReach() {
   setLoading(false);
   fitReachCanvases();
   buildTransform();
+  buildStaticLayer();
+  clearAlarm();
   _maxStep = Math.max(
     (_reach.warm.path || []).length - 1,
     (_reach.cold.path || []).length - 1,
@@ -1604,6 +1619,102 @@ function COL() {
 const COLD_DASH = [11, 7];   // cold path — dashed
 const DIJK_DOT  = [2, 7];    // Dijkstra path — dotted (round cap → dots)
 
+/* Motion is opt-out, and opting out yields a STATIC frame — the completed
+   paths, the dead-end marker, and every number still render. Nothing in this
+   demo is conveyed by movement alone. */
+const _reduceMotionMQ = window.matchMedia
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null;
+function reduceMotion() { return !!(_reduceMotionMQ && _reduceMotionMQ.matches); }
+
+/* ── Static graph layer ────────────────────────────────────────────────
+   The edge set and the node field are identical across all three panels and
+   never change during a scrub, but were being re-stroked every frame on every
+   canvas — ~2.5k edges x 3 panels x 60fps on a CPU-only booth laptop. Cache
+   them once per run/resize into one offscreen canvas and blit it, so a frame
+   costs three drawImage calls plus the paths that actually move.
+   ─────────────────────────────────────────────────────────────────────── */
+let _staticCv = null;
+
+function buildStaticLayer() {
+  _staticCv = null;
+  if (!_reach || !_transform) return;
+  const ref = document.getElementById('cvWarm');
+  const W = ref._logW, H = ref._logH;
+  if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+
+  const off = document.createElement('canvas');
+  off.width  = Math.round(W * dpr);
+  off.height = Math.round(H * dpr);
+  const ctx = off.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const nodes  = _reach.grid.nodes;
+  const edges  = _reach.grid.edges;
+  const srcIdx = _reach.grid.src_idx;
+  const dstIdx = _reach.grid.dst_idx;
+  const r = _transform.radius;
+
+  ctx.strokeStyle = COL().edge;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  for (const [u, v] of edges) {
+    if (nodes[u][2] < 0.5 || nodes[v][2] < 0.5) continue;
+    const [ux, uy] = nodeXY(u);
+    const [vx, vy] = nodeXY(v);
+    ctx.moveTo(ux, uy); ctx.lineTo(vx, vy);
+  }
+  ctx.stroke();
+
+  // Two batched passes (one fill each) rather than a fill per node.
+  for (const pass of [0, 1]) {
+    ctx.fillStyle = pass ? COL().nOff : COL().nActive;
+    ctx.beginPath();
+    for (let idx = 0; idx < nodes.length; idx++) {
+      if (idx === srcIdx || idx === dstIdx) continue;
+      const on = nodes[idx][2] >= 0.5;
+      if ((pass === 0) !== on) continue;
+      const [px, py] = nodeXY(idx);
+      const rad = on ? r : r * 0.6;
+      ctx.moveTo(px + rad, py);
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  _staticCv = off;
+}
+
+/* ── Dead-end alarm (M4) ───────────────────────────────────────────────
+   One-shot expanding rings fired the moment the head first lands on a stuck
+   step, then it settles into the persistent halo + x. One-shot rather than a
+   permanent loop so a paused demo is not animating forever, and so the cost
+   is bounded. Colour is decoration here: the x glyph, the ring, and the step
+   chip all carry the message independently, because the amber-to-red shift
+   this replaces is near-invisible under colour-vision deficiency.
+   ─────────────────────────────────────────────────────────────────────── */
+const ALARM_MS = 900;
+let _alarm = { key: null, t0: 0, raf: null };
+
+function fireAlarm(key) {
+  if (_alarm.key === key) return;
+  _alarm.key = key;
+  if (reduceMotion()) return;         // static fallback: halo + x only
+  _alarm.t0 = performance.now();
+  if (_alarm.raf) cancelAnimationFrame(_alarm.raf);
+  const tick = () => {
+    if (performance.now() - _alarm.t0 >= ALARM_MS) { _alarm.raf = null; renderAll(); return; }
+    renderAll();
+    _alarm.raf = requestAnimationFrame(tick);
+  };
+  _alarm.raf = requestAnimationFrame(tick);
+}
+
+function clearAlarm() {
+  _alarm.key = null;
+  if (_alarm.raf) { cancelAnimationFrame(_alarm.raf); _alarm.raf = null; }
+}
+
 function renderAll() {
   if (!_reach || !_transform) return;
   renderCanvas('cvWarm', _reach.warm, COL().warm, false, null,      'circle');
@@ -1680,6 +1791,40 @@ function strokePath(ctx, path, upTo, frac, color, width, dash, glow) {
   ctx.restore();
 }
 
+/* Stroke only segments [from..to] (+frac past `to`) of a path.
+   Backs the comet tail (M1): its cost is fixed by COMET_SEGS regardless of how
+   far the cold agent wandered, so a 400-step scribble costs the same per frame
+   as a 12-step run. */
+function strokePathRange(ctx, path, from, to, frac, color, width, dash, glow) {
+  if (!path || path.length < 2) return;
+  const a = Math.max(0, from);
+  const b = Math.min(to, path.length - 1);
+  if (b <= a && frac <= 0) return;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (dash) ctx.setLineDash(dash);
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+
+  ctx.beginPath();
+  const [x0, y0] = nodeXY(path[a]);
+  ctx.moveTo(x0, y0);
+  for (let i = a + 1; i <= b; i++) {
+    const [x, y] = nodeXY(path[i]);
+    ctx.lineTo(x, y);
+  }
+  if (frac > 0 && b + 1 < path.length) {
+    const [ax, ay] = nodeXY(path[b]);
+    const [bx, by] = nodeXY(path[b + 1]);
+    ctx.lineTo(ax + (bx - ax) * frac, ay + (by - ay) * frac);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 /* Interpolated head position at (upTo + frac). */
 function headXY(path, upTo, frac) {
   if (!path || !path.length) return null;
@@ -1692,47 +1837,22 @@ function headXY(path, upTo, frac) {
   return [ax, ay];
 }
 
+/* How many trailing segments burn bright behind the head. Fixed cost. */
+const COMET_SEGS = 6;
+
 function renderCanvas(canvasId, agent, pathColor, isDijkstra, pathDash, headShape) {
   const cv = document.getElementById(canvasId);
   const ctx = cv.getContext('2d');
   const W = cv._logW, H = cv._logH;
   ctx.clearRect(0, 0, W, H);
 
-  const nodes  = _reach.grid.nodes;
-  const edges  = _reach.grid.edges;
   const srcIdx = _reach.grid.src_idx;
   const dstIdx = _reach.grid.dst_idx;
   const r = _transform.radius;
+  const still = reduceMotion();
 
-  // ── graph edges ──
-  ctx.save();
-  ctx.strokeStyle = COL().edge;
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  for (const [u, v] of edges) {
-    if (nodes[u][2] < 0.5 || nodes[v][2] < 0.5) continue;
-    const [ux, uy] = nodeXY(u);
-    const [vx, vy] = nodeXY(v);
-    ctx.moveTo(ux, uy); ctx.lineTo(vx, vy);
-  }
-  ctx.stroke();
-  ctx.restore();
-
-  // ── nodes ──
-  for (let idx = 0; idx < nodes.length; idx++) {
-    if (idx === srcIdx || idx === dstIdx) continue;
-    const [px, py] = nodeXY(idx);
-    const active = nodes[idx][2];
-    ctx.beginPath();
-    if (active >= 0.5) {
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-      ctx.fillStyle = COL().nActive;
-    } else {
-      ctx.arc(px, py, r * 0.6, 0, Math.PI * 2);
-      ctx.fillStyle = COL().nOff;
-    }
-    ctx.fill();
-  }
+  // ── static graph layer (edges + node field), cached ──
+  if (_staticCv) ctx.drawImage(_staticCv, 0, 0, W, H);
 
   // ── Dijkstra optimal reference — dotted underlay on every panel ──
   const dijkPath = _reach.dijkstra.path || [];
@@ -1742,23 +1862,39 @@ function renderCanvas(canvasId, agent, pathColor, isDijkstra, pathDash, headShap
              COL().dijk, isDijkstra ? 3.0 : 2.0, DIJK_DOT, isDijkstra);
   ctx.restore();
 
-  // ── agent path + visited trail ──
+  // ── agent path + comet trail (M1) ──
   if (!isDijkstra && agent) {
     const path = agent.path || [];
     const upTo = Math.min(_animStep, Math.max(0, path.length - 1));
 
-    strokePath(ctx, path, upTo, _animFrac, pathColor, 2.8, pathDash, true);
+    if (still) {
+      // Static fallback: whole traversed path at full strength, and the head
+      // snaps between nodes rather than sliding (frac forced to 0).
+      strokePath(ctx, path, upTo, 0, pathColor, 2.8, pathDash, true);
+    } else {
+      // Cooled body of the path…
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      strokePath(ctx, path, upTo, _animFrac, pathColor, 2.4, pathDash, false);
+      ctx.restore();
+      // …then the last few segments burning bright behind the head.
+      strokePathRange(ctx, path, upTo - COMET_SEGS, upTo, _animFrac,
+                      pathColor, 3.2, pathDash, true);
+    }
 
-    // visited nodes along the traversed prefix
+    // Visited nodes: one batched fill for the whole prefix instead of one
+    // fill per node, which is what made long cold rollouts expensive.
     ctx.save();
     ctx.fillStyle = pathColor;
     ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    const dotR = r * 0.85;
     for (let i = 0; i <= upTo && i < path.length; i++) {
       const [px, py] = nodeXY(path[i]);
-      ctx.beginPath();
-      ctx.arc(px, py, r * 0.85, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(px + dotR, py);
+      ctx.arc(px, py, dotR, 0, Math.PI * 2);
     }
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1790,14 +1926,35 @@ function renderCanvas(canvasId, agent, pathColor, isDijkstra, pathDash, headShap
     ctx.restore();
   }
 
-  // ── moving head marker ──
+  // ── moving head marker + dead-end alarm (M4) ──
   if (!isDijkstra && agent) {
     const path = agent.path || [];
     const upTo = Math.min(_animStep, Math.max(0, path.length - 1));
     const head = headXY(path, upTo, _animFrac);
     if (head) {
       const atEnd = upTo >= path.length - 1;
-      const stuck = atEnd && !agent.reached;
+      const stuck = atEnd && !agent.reached && !_reach.dijkstra.structurally_unsolvable;
+
+      if (stuck) {
+        // Fire once on arrival at the stuck step, then let it settle.
+        fireAlarm(canvasId + ':' + upTo);
+        if (!still && _alarm.raf) {
+          const t = Math.min(1, (performance.now() - _alarm.t0) / ALARM_MS);
+          ctx.save();
+          for (const delay of [0, 0.28]) {          // two staggered rings
+            const p = (t - delay) / (1 - delay);
+            if (p <= 0 || p >= 1) continue;
+            ctx.beginPath();
+            ctx.arc(head[0], head[1], r + 6 + p * 34, 0, Math.PI * 2);
+            ctx.strokeStyle = COL().fail;
+            ctx.globalAlpha = (1 - p) * 0.75;
+            ctx.lineWidth = 2.4 * (1 - p) + 0.6;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
       drawHead(ctx, head[0], head[1], r, pathColor, headShape, stuck);
     }
   }
