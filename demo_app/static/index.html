@@ -6,7 +6,7 @@
 <title>Expert Replay for GNN-RL Routing — ICDM 2026</title>
 <!-- Inline favicon (offline-safe data URI) so the browser's automatic
      /favicon.ico request does not 404. Uses the demo's own palette. -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230a0e14'/><line x1='5' y1='11' x2='11' y2='5' stroke='%2356b4e9' stroke-width='1.3'/><circle cx='5' cy='11' r='2.1' fill='%23009e73'/><circle cx='11' cy='5' r='2.1' fill='%23d55e00'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2305080e'/><line x1='5' y1='11' x2='11' y2='5' stroke='%236e86a6' stroke-width='1.3'/><circle cx='5' cy='11' r='2.1' fill='%2300e5a0'/><circle cx='11' cy='5' r='2.1' fill='%23ff7a1a'/></svg>">
 <style>
   /* ═══════════════════════════════════════════════════════════════
      DESIGN TOKENS
@@ -15,55 +15,99 @@
      webfont is ever fetched.
      ═══════════════════════════════════════════════════════════════ */
   :root {
-    /* surfaces */
-    --bg:         #0a0e14;
-    --surface:    #111823;
-    --surface-2:  #17202c;
-    --surface-3:  #1e2937;
-    --line:       #24303f;
-    --line-soft:  #1a2230;
+    /* surfaces — deeper than a standard dark theme so a booth projector,
+       which crushes blacks and washes mid-tones, still separates the layers. */
+    --bg:         #05080e;
+    --surface:    #0b111a;
+    --surface-2:  #121a26;
+    --surface-3:  #1a2534;
+    --line:       #223044;
+    --line-soft:  #16202e;
 
-    /* type */
-    --text:       #e9eff7;
-    --text-dim:   #94a5ba;
-    --text-faint: #61748c;
+    /* type — all three pass AA or better on --surface (17.60 / 8.96 / 4.62) */
+    --text:       #f2f7ff;
+    --text-dim:   #a3b4ca;
+    --text-faint: #6b7f99;
 
-    /* one accent */
-    --accent:     #4c8dff;
-    --accent-dim: rgba(76,141,255,.14);
+    /* one accent — UI chrome only, never an agent identity */
+    --accent:     #3d8bff;
+    --accent-dim: rgba(61,139,255,.14);
 
     /* semantic status */
-    --ok:         #34d399;
-    --fail:       #f87171;
-    --warn:       #fbbf24;
+    --ok:         #00e5a0;   /* deliberately identical to --warm */
+    --fail:       #ff4d4d;
+    --warn:       #ffb020;
 
-    /* agent identity — Okabe-Ito colorblind-safe triad.
-       Distinguishable under deuteranopia/protanopia; paths also carry a
-       redundant line style (warm solid, cold dashed, Dijkstra dotted) and
-       head shape (warm circle, cold square) so the demo reads correctly in
-       greyscale and for any colour-vision deficiency. */
-    --warm:       #009e73;   /* bluish-green */
-    --cold:       #d55e00;   /* vermillion   */
-    --dijk:       #0072b2;   /* blue         */
+    /* ── agent identity ──────────────────────────────────────────────
+       Brightened off the Okabe-Ito triad for projector legibility. This
+       was validated, not eyeballed: against the previous #009e73/#d55e00/
+       #0072b2, hue separation under simulated CVD *improves* across the
+       board — warm/cold 0.549→0.781 (deuteranopia) and 0.429→0.589
+       (protanopia), warm/Dijkstra 0.163→0.186 and 0.197→0.240 — while
+       Dijkstra's contrast on --surface rises 3.65 (below AA) → 5.07 (AA).
+
+       Two separations remain too weak to carry meaning by hue alone, so
+       both are backed by a redundant channel that must not be removed:
+
+         · warm vs Dijkstra is carried by LUMINANCE (L .586 vs .298) and
+           LINE STYLE (solid vs dotted), not hue.
+         · warm vs cold is carried additionally by line style and by head
+           shape (circle vs square).
+
+       See demo_app/DESIGN_SYSTEM.md §1 for the full measurement table. */
+    --warm:       #00e5a0;   /* confident cyan-green */
+    --cold:       #ff7a1a;   /* alarm amber          */
+    --cold-alarm: #ff4d4d;   /* the dead-end moment only — see note below */
+    --dijk:       #6e86a6;   /* muted neutral, recedes */
+
+    /* Channel triplets for alpha variants. Every translucent tint in this
+       file derives from these via rgb(var(--x-rgb) / a), so a palette change
+       only ever touches the block above — no literal rgba() may reappear. */
+    --warm-rgb:   0 229 160;
+    --cold-rgb:   255 122 26;
+    --alarm-rgb:  255 77 77;
+    --dijk-rgb:   110 134 166;
+    --ok-rgb:     0 229 160;
+    --fail-rgb:   255 77 77;
+    --warn-rgb:   255 176 32;
+    --accent-rgb: 61 139 255;
+    --dim-rgb:    163 180 202;
 
     /* graph palette */
     --n-start:    #22d3ee;
-    --n-goal:     #e879f9;
-    --n-active:   #5b6d86;
-    --n-off:      #29344a;
-    --edge:       #1e2a3b;
+    --n-goal:     #f0abfc;
+    --n-active:   #46586f;
+    --n-off:      #1b2436;
+    --edge:       #16202f;
 
     --font-sans: "Inter", "Inter var", ui-sans-serif, system-ui,
                  "Segoe UI Variable Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono",
                  Menlo, Consolas, "Liberation Mono", monospace;
 
+    /* type scale — display numerals sized to read from ~3 m */
+    --fs-display: clamp(44px, 5vw, 76px);
+    --fs-metric:  clamp(28px, 2.8vw, 42px);
+    --fs-title:   17px;
+    --fs-body:    14px;
+    --fs-readout: 13px;
+    --fs-label:   10px;
+
     --r-sm: 6px;
     --r-md: 10px;
     --r-lg: 14px;
 
     --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
-    --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+    --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+    /* motion */
+    --dur-fast:   140ms;
+    --dur-base:   200ms;
+    --dur-slow:   320ms;
+    --dur-ignite: 460ms;
+    --ease-out:   cubic-bezier(.16, 1, .3, 1);
+    --ease-inout: cubic-bezier(.65, 0, .35, 1);
+    --ease-alarm: cubic-bezier(.36, .07, .19, .97);
 
     --shell: 1560px;
   }
@@ -78,7 +122,7 @@
 
   body {
     background:
-      radial-gradient(1200px 600px at 50% -10%, rgba(76,141,255,.07), transparent 70%),
+      radial-gradient(1200px 600px at 50% -10%, rgb(var(--accent-rgb) / .07), transparent 70%),
       var(--bg);
     background-attachment: fixed;
     color: var(--text);
@@ -95,7 +139,7 @@
   /* ═══════════════════════ HEADER ═══════════════════════ */
   .app-header {
     position: sticky; top: 0; z-index: 100;
-    background: rgba(10,14,20,.82);
+    background: rgb(5 8 14 / .82);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
@@ -115,7 +159,7 @@
     font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
     color: var(--accent);
     background: var(--accent-dim);
-    border: 1px solid rgba(76,141,255,.28);
+    border: 1px solid rgb(var(--accent-rgb) / .28);
     padding: 3px 8px; border-radius: 999px; white-space: nowrap;
   }
   .nav { margin-left: auto; display: flex; gap: var(--sp-1); }
@@ -205,9 +249,9 @@
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .btn.primary {
     background: var(--accent); border-color: transparent; color: #fff;
-    box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 4px 14px rgba(76,141,255,.22);
+    box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 4px 14px rgb(var(--accent-rgb) / .22);
   }
-  .btn.primary:hover:not(:disabled) { background: #3d7ff5; border-color: transparent; }
+  .btn.primary:hover:not(:disabled) { background: #2f7bf0; border-color: transparent; }
   .btn.ghost { background: transparent; color: var(--text-dim); }
   .btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
 
@@ -318,8 +362,8 @@
     transition: border-color .25s, box-shadow .25s, transform .25s;
   }
   .panel.is-winner {
-    border-color: rgba(52,211,153,.55);
-    box-shadow: 0 0 0 1px rgba(52,211,153,.28), 0 10px 34px -12px rgba(52,211,153,.42);
+    border-color: rgb(var(--ok-rgb) / .55);
+    box-shadow: 0 0 0 1px rgb(var(--ok-rgb) / .28), 0 10px 34px -12px rgb(var(--ok-rgb) / .42);
   }
   .panel-head {
     display: flex; align-items: center; gap: var(--sp-2);
@@ -340,20 +384,20 @@
     padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex: none;
     border: 1px solid transparent;
   }
-  .badge.reached    { background: rgba(52,211,153,.14); color: var(--ok);   border-color: rgba(52,211,153,.35); }
-  .badge.failed     { background: rgba(248,113,113,.14); color: var(--fail); border-color: rgba(248,113,113,.35); }
-  .badge.optimal    { background: rgba(0,114,178,.18); color: #4ea3d6; border-color: rgba(0,114,178,.5); }
-  .badge.unsolvable { background: rgba(148,165,186,.14); color: var(--text-dim); border-color: rgba(148,165,186,.3); }
+  .badge.reached    { background: rgb(var(--ok-rgb) / .14); color: var(--ok);   border-color: rgb(var(--ok-rgb) / .35); }
+  .badge.failed     { background: rgb(var(--fail-rgb) / .14); color: var(--fail); border-color: rgb(var(--fail-rgb) / .35); }
+  .badge.optimal    { background: rgb(var(--dijk-rgb) / .18); color: var(--dijk); border-color: rgb(var(--dijk-rgb) / .5); }
+  .badge.unsolvable { background: rgb(var(--dim-rgb) / .14); color: var(--text-dim); border-color: rgb(var(--dim-rgb) / .3); }
   .badge.idle       { background: var(--surface-3); color: var(--text-faint); border-color: var(--line); }
 
   .winner-flag {
     font-size: 9px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase;
-    color: var(--ok); background: rgba(52,211,153,.12);
-    border: 1px solid rgba(52,211,153,.35);
+    color: var(--ok); background: rgb(var(--ok-rgb) / .12);
+    border: 1px solid rgb(var(--ok-rgb) / .35);
     padding: 2px 7px; border-radius: 999px; white-space: nowrap; flex: none;
   }
 
-  .canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0c1119; }
+  .canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--bg); }
   .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
   .panel-foot {
@@ -394,13 +438,13 @@
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
     width: 16px; height: 16px; border-radius: 50%;
-    background: var(--accent); border: 2px solid #0a0e14;
-    box-shadow: 0 0 0 1px var(--accent), 0 2px 8px rgba(76,141,255,.5);
+    background: var(--accent); border: 2px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent), 0 2px 8px rgb(var(--accent-rgb) / .5);
     cursor: pointer;
   }
   input[type=range]::-moz-range-thumb {
     width: 14px; height: 14px; border-radius: 50%;
-    background: var(--accent); border: 2px solid #0a0e14;
+    background: var(--accent); border: 2px solid var(--bg);
     box-shadow: 0 0 0 1px var(--accent);
     cursor: pointer;
   }
@@ -451,7 +495,7 @@
     color: var(--text-faint); background: var(--surface-3);
     border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px;
   }
-  .tag.hero { color: var(--ok); background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.3); }
+  .tag.hero { color: var(--ok); background: rgb(var(--ok-rgb) / .12); border-color: rgb(var(--ok-rgb) / .3); }
 
   /* ═══════════════════════ MESSAGES ═══════════════════════ */
   .msg {
@@ -462,8 +506,8 @@
     border: 1px solid transparent;
   }
   .msg.show { display: block; }
-  .msg.error { background: rgba(248,113,113,.1); border-color: rgba(248,113,113,.38); color: #fca5a5; }
-  .msg.warn  { background: rgba(251,191,36,.09); border-color: rgba(251,191,36,.34); color: #fcd34d; }
+  .msg.error { background: rgb(var(--fail-rgb) / .1); border-color: rgb(var(--fail-rgb) / .38); color: var(--fail); }
+  .msg.warn  { background: rgb(var(--warn-rgb) / .09); border-color: rgb(var(--warn-rgb) / .34); color: var(--warn); }
   .msg strong { font-weight: 650; }
 
   .spinner {
@@ -481,7 +525,7 @@
   .same-graph-bar {
     display: flex; align-items: center; gap: 11px;
     background: linear-gradient(90deg, var(--accent-dim), transparent 72%), var(--surface);
-    border: 1px solid rgba(76,141,255,.30); border-left: 3px solid var(--accent);
+    border: 1px solid rgb(var(--accent-rgb) / .30); border-left: 3px solid var(--accent);
     border-radius: var(--r-md); padding: 11px var(--sp-4);
     font-size: 13px; color: var(--text);
   }
@@ -510,7 +554,7 @@
 
   #introOverlay {
     position: fixed; inset: 0; z-index: 9998;
-    background: rgba(10,14,20,.90);
+    background: rgb(5 8 14 / .90);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: center; padding: var(--sp-5);
   }
@@ -543,7 +587,7 @@
   }
   .card-body { padding: var(--sp-4); }
 
-  .sb-canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0c1119; cursor: crosshair; }
+  .sb-canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--bg); cursor: crosshair; }
   .sb-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
   .sb-hint { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: 12px; }
@@ -559,7 +603,7 @@
   /* ═══════════════════════ OVERLAYS ═══════════════════════ */
   #startupOverlay {
     position: fixed; inset: 0; z-index: 10000;
-    background: rgba(10,14,20,.94);
+    background: rgb(5 8 14 / .94);
     backdrop-filter: blur(6px);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   }
@@ -569,8 +613,8 @@
 
   #globalErrorBanner {
     display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
-    background: #4a1418; border-top: 1px solid rgba(248,113,113,.5);
-    color: #fecaca; padding: 12px var(--sp-5);
+    background: #3d0f13; border-top: 1px solid rgb(var(--fail-rgb) / .5);
+    color: #ffd9d9; padding: 12px var(--sp-5);
     align-items: center; justify-content: space-between; gap: var(--sp-4);
     font-size: 13px;
   }
@@ -1442,11 +1486,11 @@ function COL() {
       dijk:    g('--dijk', '#0072b2'),
       start:   g('--n-start', '#22d3ee'),
       goal:    g('--n-goal', '#e879f9'),
-      fail:    g('--fail', '#f87171'),
+      fail:    g('--fail', '#ff4d4d'),
       edge:    g('--edge', '#1e2a3b'),
       nActive: g('--n-active', '#5b6d86'),
       nOff:    g('--n-off', '#29344a'),
-      bg:      g('--bg', '#0a0e14'),
+      bg:      g('--bg', '#05080e'),
     };
   }
   return _COL;
@@ -1471,7 +1515,7 @@ function drawHead(ctx, x, y, radius, color, shape, stuck) {
     // step the demo exists to show is unmistakable while scrubbing.
     ctx.beginPath();
     ctx.arc(x, y, radius + 8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(248,113,113,0.22)';
+    ctx.fillStyle = 'rgba(255,77,77,0.22)';
     ctx.fill();
     ctx.beginPath();
     ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
