@@ -264,6 +264,10 @@ both are strictly warm-only.
 - **CUDA/GPU errors:** the default install is CPU-only and never touches CUDA at runtime; if you manually installed a CUDA build of torch and it's misconfigured, `uv pip install torch --index-url https://download.pytorch.org/whl/cu128 --force-reinstall`, or just re-run `uv sync` to fall back to the CPU wheel.
 - **CI reference:** `.github/workflows/ci.yml` runs, in order: unit tests (`pytest -m "not slow" --cov=qwarm`), the offline-operation test (`tests/test_offline.py`), the headless demo smoke test (`tests/test_demo_smoke.py`), and the claims-verification gate (`verify_demo_claims.py`).
 
+## Disclaimer
+
+Claude was used as an AI coding assistant and for version control management throughout this project.
+
 ## License
 
 MIT — see `LICENSE`.
