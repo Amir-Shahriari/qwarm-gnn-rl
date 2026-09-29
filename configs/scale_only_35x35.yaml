@@ -1,0 +1,20 @@
+# Isolated scale ablation, intermediate point (ICDM camera-ready, reviewer
+# comments 3 and 4). Same purpose as configs/scale_only_50x50.yaml: every key
+# here is identical to the 25x25 headline defaults EXCEPT grid_width/height.
+# Combined with the already-collected 25x25 (runs/headline_25x25_full.json)
+# and 50x50 (runs/scale_only_50x50_full.json) results, this turns two
+# endpoints into a 3-point scale sweep with every non-scale hyperparameter
+# held fixed, so the persistence-vs-one-shot gap across scale can be read as
+# a trend rather than inferred from two data points.
+grid_width: 35
+grid_height: 35
+extra_edges: 2
+deactivate_prob: 0.15
+n_iterations: 5
+episodes_per_iteration: 100
+grad_steps_per_episode: 4
+batch_size: 64
+hidden_dim: 64
+expert_ratio: 0.4
+pre_seed_n_states: 5
+pre_seed_k_paths: 10

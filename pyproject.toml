@@ -35,6 +35,23 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# Without this, `uv sync` resolves torch from plain PyPI, which on Windows
+# and Linux is the CPU-only build -- there is no CUDA build on PyPI itself.
+# This sends torch (and only torch) to the official PyTorch CUDA 13.0 wheel
+# index instead, matching the RTX 5080 (Blackwell) dev machine's driver
+# (CUDA UMD 13.4, so cu130 is within its forward-compatible range).
+# Non-Windows platforms are left on plain PyPI (CPU) deliberately, since the
+# CI/CD workflow (when present) has no GPU runner.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu130", marker = "sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/qwarm"]
 

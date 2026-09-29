@@ -86,11 +86,12 @@ def _run_cell(
     dst = scenario.destination_node
     queries = [(src, dst)]
 
-    warm_trace = cold_trace = None
+    warm_trace = cold_trace = pretrain_trace = None
     if trace_root is not None:
         cell_dir = trace_root / f"seed{seed}_{scenario.scenario_id}"
         warm_trace = cell_dir / "warm"
         cold_trace = cell_dir / "cold"
+        pretrain_trace = cell_dir / "pretrain"
 
     # --- Warm agent: own graph instance, trains and evaluates at states 0→5 ---
     g_warm = DynamicGraph(
@@ -175,6 +176,66 @@ def _run_cell(
     )
     cold_infer_ms = (time.perf_counter() - t0) * 1000
 
+    # --- Pretrain-then-drop agent: same oracle pool as warm, but seeded once
+    # at iteration 0 and then aged out starting iteration 1, rather than
+    # refreshed every iteration. Isolates whether *persistence* of expert
+    # replay is what matters (reviewer comment 3), versus mere prior exposure
+    # to demonstrations. Own graph instance, same grid_seed as warm/cold.
+    #
+    # staleness_window is -pre_seed_n_states, not 0: discover_all_paths tags
+    # its pre-seeded transitions iteration_added=k+1 for each of the
+    # pre_seed_n_states sampled perturbation states (values 1..pre_seed_n_states,
+    # not 0), so staleness_window=0 would only clear the small goal-adjacent
+    # block (tagged 0 directly) at iteration 1 and leave the bulk of the seed
+    # sitting in the buffer until iteration pre_seed_n_states+1 — which never
+    # arrives when n_iterations <= pre_seed_n_states, silently turning "drop"
+    # into "freeze forever". See tests/test_train_gnn_dqn.py. ---
+    g_pretrain = DynamicGraph(
+        grid_width=GRID_TEMPLATE["grid_width"],
+        grid_height=GRID_TEMPLATE["grid_height"],
+        extra_edges=GRID_TEMPLATE["extra_edges"],
+        deactivate_prob=GRID_TEMPLATE["deactivate_prob"],
+        seed=scenario.grid_seed,
+    )
+    pretrain_oracles = build_oracle_pool(
+        g_pretrain.nodes, g_pretrain.graph,
+        pool=TRAIN_CFG["oracle_pool"], seed=seed,
+    )
+    pretrain_agent = GNNDQN(
+        node_in_dim=4, hidden_dim=TRAIN_CFG["hidden_dim"], seed=seed
+    )
+    pretrain_buf = ExpertReplayBuffer(
+        expert_ratio=TRAIN_CFG["expert_ratio"],
+        staleness_window=-TRAIN_CFG["pre_seed_n_states"],
+        rng=np.random.default_rng(seed),
+    )
+    print("         [pretrain: pre-seeding...]", flush=True)
+    t_pretrain = time.perf_counter()
+    train_gnn_dqn(
+        g_pretrain, PathfindingEnv, pretrain_agent, pretrain_buf,
+        pretrain_oracles, queries,
+        n_iterations=TRAIN_CFG["n_iterations"],
+        episodes_per_iteration=TRAIN_CFG["episodes_per_iteration"],
+        grad_steps_per_episode=TRAIN_CFG["grad_steps_per_episode"],
+        batch_size=TRAIN_CFG["batch_size"],
+        re_seed_experts_each_iteration=False,
+        seed=seed,
+        pre_seed_n_states=TRAIN_CFG["pre_seed_n_states"],
+        pre_seed_k_paths=pool_pre_seed_k_paths(
+            TRAIN_CFG["oracle_pool"], TRAIN_CFG["pre_seed_k_paths"]
+        ),
+        trace_dir=pretrain_trace,
+    )
+    pretrain_train_s = time.perf_counter() - t_pretrain
+    print(f"         [pretrain: done in {pretrain_train_s:.0f}s, evaluating...]", flush=True)
+
+    data_pretrain = dynamic_graph_to_pyg(g_pretrain, device=pretrain_agent.device)
+    t0 = time.perf_counter()
+    pretrain_v = evaluate_with_reasonableness(
+        g_pretrain, pretrain_agent, src, dst, k_threshold=k_threshold, data=data_pretrain,
+    )
+    pretrain_infer_ms = (time.perf_counter() - t0) * 1000
+
     return {
         "seed": seed,
         "scenario_id": scenario.scenario_id,
@@ -183,17 +244,23 @@ def _run_cell(
         "euclidean_distance": scenario.euclidean_distance,
         "warm_cost": warm_v.cost,
         "cold_cost": cold_v.cost,
+        "pretrain_cost": pretrain_v.cost,
         "warm_strict": warm_v.reached_goal_strict,
         "cold_strict": cold_v.reached_goal_strict,
+        "pretrain_strict": pretrain_v.reached_goal_strict,
         "warm_reasonable": warm_v.reached_goal_reasonable,
         "cold_reasonable": cold_v.reached_goal_reasonable,
+        "pretrain_reasonable": pretrain_v.reached_goal_reasonable,
         "warm_cost_ratio": warm_v.cost_ratio,
         "cold_cost_ratio": cold_v.cost_ratio,
+        "pretrain_cost_ratio": pretrain_v.cost_ratio,
         "dijkstra_cost": warm_v.dijkstra_reference_cost,
         "warm_infer_ms": warm_infer_ms,
         "cold_infer_ms": cold_infer_ms,
+        "pretrain_infer_ms": pretrain_infer_ms,
         "warm_train_s": warm_train_s,
         "cold_train_s": cold_train_s,
+        "pretrain_train_s": pretrain_train_s,
         "k_threshold": k_threshold,
     }
 
@@ -361,6 +428,45 @@ def _print_aggregate(df: pd.DataFrame) -> None:
 
     print(f"  {'Win rate (warm < cold)':<40} {win_rate:>10.2%}")
     print("-" * 65)
+
+    # Pretrain-then-drop arm (reviewer comment 3): demonstrations seeded once
+    # at iteration 0, then aged out starting iteration 1
+    # (staleness_window=-pre_seed_n_states), versus persistent warm (refreshed
+    # every iteration) and cold (never seeded). Isolates whether persistence
+    # itself drives the warm advantage.
+    if "pretrain_cost" in df.columns:
+        pretrain_reasonable_rate = df["pretrain_reasonable"].mean()
+        win_rate_pretrain_vs_cold = (df["pretrain_cost"] < df["cold_cost"]).mean()
+        win_rate_warm_vs_pretrain = (df["warm_cost"] < df["pretrain_cost"]).mean()
+        stats_pretrain_cold = paired_seed_test(
+            df["pretrain_cost"].tolist(), df["cold_cost"].tolist()
+        )
+        stats_warm_pretrain = paired_seed_test(
+            df["warm_cost"].tolist(), df["pretrain_cost"].tolist()
+        )
+        pc_mean = df["pretrain_cost"].replace(float("inf"), float("nan")).mean()
+        pc_std = df["pretrain_cost"].replace(float("inf"), float("nan")).std()
+
+        print("\n  PRETRAIN-THEN-DROP (reviewer comment 3)")
+        print(f"  {'Metric':<40} {'Warm':>10} {'Pretrain':>10} {'Cold':>10}")
+        print(f"  {'-'*40} {'-'*10} {'-'*10} {'-'*10}")
+        print(f"  {'Composite cost (mean+/-std)':<40} "
+              f"{wc_mean:>8.0f}+-{wc_std:.0f}  "
+              f"{pc_mean:>7.0f}+-{pc_std:.0f}  "
+              f"{cc_mean:>7.0f}+-{cc_std:.0f}")
+        print(f"  {'Reasonable-reach rate (k=3)':<40} "
+              f"{warm_reasonable_rate:>10.2%}  "
+              f"{pretrain_reasonable_rate:>10.2%}  "
+              f"{cold_reasonable_rate:>10.2%}")
+        print(f"  {'Win rate (pretrain < cold)':<40} "
+              f"{win_rate_pretrain_vs_cold:>10.2%}  "
+              f"(paired p={stats_pretrain_cold['t_pvalue']:.4f})")
+        print(f"  {'Win rate (warm < pretrain)':<40} "
+              f"{win_rate_warm_vs_pretrain:>10.2%}  "
+              f"(paired p={stats_warm_pretrain['t_pvalue']:.4f})")
+        print("  Reading: pretrain close to cold -> persistence is what matters.")
+        print("           pretrain close to warm -> one-shot exposure is enough.")
+        print("-" * 65)
 
     # Gate checks
     mean_warm_ratio = finite["warm_cost_ratio"].mean() if len(finite) > 0 else float("inf")

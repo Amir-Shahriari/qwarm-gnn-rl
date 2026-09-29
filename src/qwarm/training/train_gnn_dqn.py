@@ -8,8 +8,37 @@ Per iteration:
   5. Roll out episodes, push online transitions to buffer
   6. grad_steps_per_episode gradient updates from buffer.sample()
 
-The cold-start variant is identical but with oracles=[] and
-re_seed_experts_each_iteration=False.
+Three arms share this one loop, distinguished only by `oracles`,
+`re_seed_experts_each_iteration`, and the `buffer`'s `staleness_window`:
+
+  - warm (persistent):    oracles=<pool>, re_seed_experts_each_iteration=True,
+                           staleness_window=None. Seeded at iteration 0, then
+                           refreshed with fresh oracle paths every iteration;
+                           demonstrations are in every gradient batch for the
+                           whole run.
+  - cold:                 oracles=[]. Never seeded.
+  - pretrain-then-drop:   oracles=<pool>, re_seed_experts_each_iteration=False,
+                           staleness_window=-pre_seed_n_states. Seeded once at
+                           iteration 0 and never refreshed; prune_stale() now
+                           runs every iteration regardless of re-seeding, so
+                           the pretrain transitions age out starting iteration
+                           1 and the run continues exactly like cold for the
+                           remainder of training. This isolates whether
+                           *persistence* of expert replay matters, versus
+                           merely having seen demonstrations at all.
+
+                           staleness_window must be -pre_seed_n_states, not 0:
+                           the pre-seed helper (discover_all_paths) tags its
+                           transitions iteration_added=k+1 for each of the
+                           pre_seed_n_states sampled perturbation states
+                           (values 1..pre_seed_n_states, not 0) — only the
+                           small goal-adjacent block below is tagged 0
+                           directly. staleness_window=0 would leave the bulk
+                           of the pretrain seed in the buffer until iteration
+                           pre_seed_n_states+1, which never arrives when
+                           n_iterations <= pre_seed_n_states, silently turning
+                           "drop" into "freeze forever". See
+                           tests/test_train_gnn_dqn.py.
 """
 from __future__ import annotations
 
@@ -84,7 +113,7 @@ def train_gnn_dqn(
     # is actually met from iteration 0. discover_all_paths samples multiple graph
     # perturbation states + k-shortest paths, giving O(100+) transitions vs the
     # ~2/iteration produced by the inline oracle seeding alone.
-    if oracles and re_seed_experts_each_iteration and pre_seed_n_states > 0:
+    if oracles and pre_seed_n_states > 0:
         path_library = discover_all_paths(
             dyn_graph, oracles, queries,
             n_perturbation_states=pre_seed_n_states,
@@ -156,8 +185,17 @@ def train_gnn_dqn(
                         dyn_graph, env_class, path, iteration, goal_node=dst,
                         gamma=gamma,
                     )
-            buffer.prune_stale(iteration)
-        
+
+        # Runs every iteration regardless of re-seeding, not just when warm is
+        # actively refreshing the pool. A no-op unless buffer.staleness_window
+        # is set (warm/cold both leave it None). This is what makes
+        # pretrain-then-drop (oracles set, re_seed_experts_each_iteration=False,
+        # staleness_window=-pre_seed_n_states) actually drop the pretrain
+        # transitions starting iteration 1, rather than freezing them in the
+        # buffer forever. See the module docstring for why the window must be
+        # -pre_seed_n_states rather than 0.
+        buffer.prune_stale(iteration)
+
         # NOW perturb for the episode rollout
         dyn_graph.update_graph(iteration=iteration + 1)
         data = dynamic_graph_to_pyg(dyn_graph, device=agent.device)

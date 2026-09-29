@@ -1,0 +1,34 @@
+# Headline 50x50 config for the ICDM 2026 camera-ready (reviewer comments 3, 4).
+#
+# RECONSTRUCTED, not the original file: configs/default.yaml (which the
+# sweep script's own docstring points to for the real 50x50 headline run) is
+# missing from the public repo. No shipped runs/*.json in this repo matches
+# the paper's reported 50x50 numbers (88% warm reach, 12% cold reach, 17.3x
+# cost ratio) the way runs/sweep_phase3_final.json matches 25x25, so there is
+# no ground truth to verify these hyperparameters against.
+#
+# Derivation: the paper's own text states the two operating points differ in
+# "encoder width (64->128), training budget (2,000->8,000 gradient steps)...
+# edge-deactivation rate (0.15->0.22)" and are "re-perturbed between training
+# iterations (every 100 trajectories at 25x25, every 200 at 50x50)". Taking
+# episodes_per_iteration=100 at 25x25 (matching headline_25x25.yaml) and 200
+# at 50x50 per that sentence, and solving n_iterations x episodes_per_iteration
+# x grad_steps_per_episode = 8000 with grad_steps_per_episode=4 fixed gives
+# n_iterations=10. extra_edges (chord density) is left at 2, unchanged, since
+# the paper does not give a value and it is the one remaining knob without
+# textual evidence either way -- this is the single weakest part of this
+# reconstruction and worth flagging if these numbers go in the paper.
+#
+# If the real configs/default.yaml turns up, prefer it over this file.
+grid_width: 50
+grid_height: 50
+extra_edges: 2
+deactivate_prob: 0.22
+n_iterations: 10
+episodes_per_iteration: 200
+grad_steps_per_episode: 4
+batch_size: 64
+hidden_dim: 128
+expert_ratio: 0.4
+pre_seed_n_states: 5
+pre_seed_k_paths: 10

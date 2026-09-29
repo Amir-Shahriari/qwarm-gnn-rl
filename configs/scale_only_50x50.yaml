@@ -1,0 +1,7 @@
+# Isolated scale ablation (ICDM camera-ready, reviewer comment 4).
+# Every key here is identical to the built-in 25x25 smoke defaults in
+# scripts/run_multi_seed_warm_vs_cold.py EXCEPT grid_width/grid_height.
+# Purpose: hold encoder width, training budget, deactivation rate, and
+# chord density fixed, and vary grid scale alone.
+grid_width: 50
+grid_height: 50
