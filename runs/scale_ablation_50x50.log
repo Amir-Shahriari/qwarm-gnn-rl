@@ -1,0 +1,115 @@
+  Config loaded from configs/scale_only_50x50.yaml
+  Grid: {'grid_width': 50, 'grid_height': 50, 'extra_edges': 2, 'deactivate_prob': 0.15}
+  Train: {'n_iterations': 5, 'episodes_per_iteration': 100, 'grad_steps_per_episode': 4, 'batch_size': 64, 'hidden_dim': 64, 'expert_ratio': 0.4, 'pre_seed_n_states': 5, 'pre_seed_k_paths': 10, 'oracle_pool': 'classical_only'}
+
+Phase 3 — Multi-seed x Multi-scenario Sweep
+Seeds: [42, 1337, 2024]  Scenarios/seed: 3
+Total cells: 9  k_threshold=3.0
+
+  [ 1/9] seed=42 Node_2147->Node_215 (dist=49.7)
+         [warm: pre-seeding...]
+         [warm: done in 142s, evaluating...]
+         [cold: training...]
+         [cold: done in 89s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 67s, evaluating...]
+         warm=1191  cold=3467  warm<cold  (309s)
+  [ 2/9] seed=42 Node_1744->Node_504 (dist=46.6)
+         [warm: pre-seeding...]
+         [warm: done in 82s, evaluating...]
+         [cold: training...]
+         [cold: done in 65s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 69s, evaluating...]
+         warm=610  cold=inf  warm<cold  (224s)
+  [ 3/9] seed=42 Node_321->Node_2100 (dist=45.5)
+         [warm: pre-seeding...]
+         [warm: done in 94s, evaluating...]
+         [cold: training...]
+         [cold: done in 73s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 79s, evaluating...]
+         warm=2478  cold=inf  warm<cold  (254s)
+  [ 4/9] seed=1337 Node_2435->Node_906 (dist=41.7)
+         [warm: pre-seeding...]
+         [warm: done in 91s, evaluating...]
+         [cold: training...]
+         [cold: done in 73s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 74s, evaluating...]
+         warm=inf  cold=inf  COLD<warm  (246s)
+  [ 5/9] seed=1337 Node_555->Node_1047 (dist=43.0)
+         [warm: pre-seeding...]
+         [warm: done in 91s, evaluating...]
+         [cold: training...]
+         [cold: done in 73s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 76s, evaluating...]
+         warm=2257  cold=inf  warm<cold  (248s)
+  [ 6/9] seed=1337 Node_2254->Node_1149 (dist=50.5)
+         [warm: pre-seeding...]
+         [warm: done in 90s, evaluating...]
+         [cold: training...]
+         [cold: done in 67s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 69s, evaluating...]
+         warm=946  cold=2657  warm<cold  (234s)
+  [ 7/9] seed=2024 Node_2490->Node_197 (dist=46.5)
+         [warm: pre-seeding...]
+         [warm: done in 82s, evaluating...]
+         [cold: training...]
+         [cold: done in 63s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 69s, evaluating...]
+         warm=694  cold=5566  warm<cold  (221s)
+  [ 8/9] seed=2024 Node_453->Node_2285 (dist=48.2)
+         [warm: pre-seeding...]
+         [warm: done in 81s, evaluating...]
+         [cold: training...]
+         [cold: done in 49s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 52s, evaluating...]
+         warm=inf  cold=inf  COLD<warm  (189s)
+  [ 9/9] seed=2024 Node_696->Node_1803 (dist=48.8)
+         [warm: pre-seeding...]
+         [warm: done in 62s, evaluating...]
+         [cold: training...]
+         [cold: done in 49s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 53s, evaluating...]
+         warm=4530  cold=inf  warm<cold  (170s)
+
+Sweep complete in 35.0 min
+
+=================================================================
+  MULTI-SEED x MULTI-SCENARIO SWEEP — AGGREGATE RESULTS
+=================================================================
+  Cells: 9  (3 seeds x 3 scenarios)
+  Training config: 50x50 grid, 5 iters x 100 eps, expert_ratio=0.4
+-----------------------------------------------------------------
+  Metric                                         Warm       Cold  p-val
+  ---------------------------------------- ---------- ----------  ------
+  Composite cost (mean+/-std)                  1815+-1406      3896+-1502  0.0262
+  Reasonable-reach rate (k=3)                   0.00%       0.00%
+  Inference latency ms (mean+/-std)           22.4+-12.1     36.1+-9.8  0.0020
+  Win rate (warm < cold)                       77.78%
+-----------------------------------------------------------------
+
+  PRETRAIN-THEN-DROP (reviewer comment 3)
+  Metric                                         Warm   Pretrain       Cold
+  ---------------------------------------- ---------- ---------- ----------
+  Composite cost (mean+/-std)                  1815+-1406      858+-488     3896+-1502
+  Reasonable-reach rate (k=3)                   0.00%       0.00%       0.00%
+  Win rate (pretrain < cold)                   33.33%  (paired p=0.9130)
+  Win rate (warm < pretrain)                   55.56%  (paired p=0.0381)
+  Reading: pretrain close to cold -> persistence is what matters.
+           pretrain close to warm -> one-shot exposure is enough.
+-----------------------------------------------------------------
+
+  Gates:
+    M1  win_rate >= 0.80:             77.78%  FAIL
+    M2  mean warm/dijkstra <= 5.0:    28.98  FAIL
+    M3  paired t-test p < 0.01:       0.0262  FAIL
+=================================================================
+
+  Results saved to runs\scale_ablation_50x50.json

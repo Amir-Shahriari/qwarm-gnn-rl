@@ -1,0 +1,295 @@
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+  Config loaded from configs/headline_25x25.yaml
+  Grid: {'grid_width': 25, 'grid_height': 25, 'extra_edges': 2, 'deactivate_prob': 0.15}
+  Train: {'n_iterations': 5, 'episodes_per_iteration': 100, 'grad_steps_per_episode': 4, 'batch_size': 64, 'hidden_dim': 64, 'expert_ratio': 0.4, 'pre_seed_n_states': 5, 'pre_seed_k_paths': 10, 'oracle_pool': 'classical_only'}
+
+Phase 3 — Multi-seed x Multi-scenario Sweep
+Seeds: [42, 1337, 2024, 7, 314159]  Scenarios/seed: 5
+Total cells: 25  k_threshold=3.0
+
+  [ 1/25] seed=42 Node_537->Node_54 (dist=20.6)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 312s, evaluating...]
+         [cold: training...]
+         [cold: done in 182s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 189s, evaluating...]
+         warm=550  cold=210  COLD<warm  (688s)
+  [ 2/25] seed=42 Node_476->Node_449 (dist=23.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 305s, evaluating...]
+         [cold: training...]
+         [cold: done in 168s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 197s, evaluating...]
+         warm=116  cold=inf  warm<cold  (674s)
+  [ 3/25] seed=42 Node_81->Node_525 (dist=25.5)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 290s, evaluating...]
+         [cold: training...]
+         [cold: done in 173s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 199s, evaluating...]
+         warm=267  cold=2715  warm<cold  (667s)
+  [ 4/25] seed=42 Node_274->Node_101 (dist=23.8)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 289s, evaluating...]
+         [cold: training...]
+         [cold: done in 173s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 190s, evaluating...]
+         warm=23  cold=1023  warm<cold  (657s)
+  [ 5/25] seed=42 Node_427->Node_398 (dist=21.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 298s, evaluating...]
+         [cold: training...]
+         [cold: done in 176s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 198s, evaluating...]
+         warm=1208  cold=inf  warm<cold  (677s)
+  [ 6/25] seed=1337 Node_576->Node_245 (dist=23.6)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 296s, evaluating...]
+         [cold: training...]
+         [cold: done in 171s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 191s, evaluating...]
+         warm=549  cold=inf  warm<cold  (662s)
+  [ 7/25] seed=1337 Node_562->Node_150 (dist=21.4)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 304s, evaluating...]
+         [cold: training...]
+         [cold: done in 171s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 205s, evaluating...]
+         warm=44  cold=inf  warm<cold  (685s)
+  [ 8/25] seed=1337 Node_41->Node_451 (dist=22.7)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 308s, evaluating...]
+         [cold: training...]
+         [cold: done in 177s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 197s, evaluating...]
+         warm=88  cold=2478  warm<cold  (688s)
+  [ 9/25] seed=1337 Node_482->Node_250 (dist=20.6)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 310s, evaluating...]
+         [cold: training...]
+         [cold: done in 178s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 209s, evaluating...]
+         warm=324  cold=719  warm<cold  (702s)
+  [10/25] seed=1337 Node_177->Node_599 (dist=27.2)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 305s, evaluating...]
+         [cold: training...]
+         [cold: done in 176s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 203s, evaluating...]
+         warm=71  cold=inf  warm<cold  (689s)
+  [11/25] seed=2024 Node_423->Node_58 (dist=20.5)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 299s, evaluating...]
+         [cold: training...]
+         [cold: done in 177s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 193s, evaluating...]
+         warm=54  cold=inf  warm<cold  (674s)
+  [12/25] seed=2024 Node_623->Node_50 (dist=23.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 300s, evaluating...]
+         [cold: training...]
+         [cold: done in 173s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 175s, evaluating...]
+         warm=inf  cold=inf  COLD<warm  (653s)
+  [13/25] seed=2024 Node_50->Node_104 (dist=21.2)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 293s, evaluating...]
+         [cold: training...]
+         [cold: done in 175s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 174s, evaluating...]
+         warm=1526  cold=inf  warm<cold  (647s)
+  [14/25] seed=2024 Node_174->Node_451 (dist=25.9)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 297s, evaluating...]
+         [cold: training...]
+         [cold: done in 169s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 172s, evaluating...]
+         warm=27  cold=27  COLD<warm  (643s)
+  [15/25] seed=2024 Node_562->Node_123 (dist=21.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 296s, evaluating...]
+         [cold: training...]
+         [cold: done in 175s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 196s, evaluating...]
+         warm=86  cold=1140  warm<cold  (672s)
+  [16/25] seed=7 Node_160->Node_620 (dist=20.6)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 302s, evaluating...]
+         [cold: training...]
+         [cold: done in 175s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 189s, evaluating...]
+         warm=408  cold=inf  warm<cold  (671s)
+  [17/25] seed=7 Node_155->Node_621 (dist=24.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 304s, evaluating...]
+         [cold: training...]
+         [cold: done in 180s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 202s, evaluating...]
+         warm=114  cold=1033  warm<cold  (691s)
+  [18/25] seed=7 Node_121->Node_606 (dist=25.0)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 294s, evaluating...]
+         [cold: training...]
+         [cold: done in 173s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 189s, evaluating...]
+         warm=215  cold=inf  warm<cold  (662s)
+  [19/25] seed=7 Node_168->Node_604 (dist=22.8)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 295s, evaluating...]
+         [cold: training...]
+         [cold: done in 177s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 197s, evaluating...]
+         warm=57  cold=2389  warm<cold  (674s)
+  [20/25] seed=7 Node_551->Node_117 (dist=24.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 285s, evaluating...]
+         [cold: training...]
+         [cold: done in 181s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 193s, evaluating...]
+         warm=123  cold=3347  warm<cold  (664s)
+  [21/25] seed=314159 Node_77->Node_494 (dist=23.3)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 305s, evaluating...]
+         [cold: training...]
+         [cold: done in 179s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 177s, evaluating...]
+         warm=195  cold=158  COLD<warm  (666s)
+  [22/25] seed=314159 Node_326->Node_625 (dist=26.4)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 302s, evaluating...]
+         [cold: training...]
+         [cold: done in 176s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 205s, evaluating...]
+         warm=86  cold=inf  warm<cold  (687s)
+  [23/25] seed=314159 Node_205->Node_549 (dist=23.0)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 294s, evaluating...]
+         [cold: training...]
+         [cold: done in 176s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 194s, evaluating...]
+         warm=52  cold=inf  warm<cold  (668s)
+  [24/25] seed=314159 Node_399->Node_401 (dist=23.0)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 295s, evaluating...]
+         [cold: training...]
+         [cold: done in 177s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 203s, evaluating...]
+         warm=181  cold=inf  warm<cold  (681s)
+  [25/25] seed=314159 Node_551->Node_623 (dist=22.1)
+C:\Users\amirh\Desktop\qwarm-gnn-rl-main\.venv\Lib\site-packages\torch\jit\_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+         [warm: pre-seeding...]
+         [warm: done in 293s, evaluating...]
+         [cold: training...]
+         [cold: done in 179s]
+         [pretrain: pre-seeding...]
+         [pretrain: done in 197s, evaluating...]
+         warm=110  cold=1687  warm<cold  (673s)
+
+Sweep complete in 280.3 min
+
+=================================================================
+  MULTI-SEED x MULTI-SCENARIO SWEEP — AGGREGATE RESULTS
+=================================================================
+  Cells: 25  (5 seeds x 5 scenarios)
+  Training config: 25x25 grid, 5 iters x 100 eps, expert_ratio=0.4
+-----------------------------------------------------------------
+  Metric                                         Warm       Cold  p-val
+  ---------------------------------------- ---------- ----------  ------
+  Composite cost (mean+/-std)                   270+-373      1410+-1103  0.0000
+  Reasonable-reach rate (k=3)                  56.00%       4.00%
+  Inference latency ms (mean+/-std)            9.9+-15.6     39.5+-24.2  0.0000
+  Win rate (warm < cold)                       84.00%
+-----------------------------------------------------------------
+
+  PRETRAIN-THEN-DROP (reviewer comment 3)
+  Metric                                         Warm   Pretrain       Cold
+  ---------------------------------------- ---------- ---------- ----------
+  Composite cost (mean+/-std)                   270+-373      926+-1275     1410+-1103
+  Reasonable-reach rate (k=3)                  56.00%      20.00%       4.00%
+  Win rate (pretrain < cold)                   68.00%  (paired p=0.0004)
+  Win rate (warm < pretrain)                   68.00%  (paired p=0.0987)
+  Reading: pretrain close to cold -> persistence is what matters.
+           pretrain close to warm -> one-shot exposure is enough.
+-----------------------------------------------------------------
+
+  Gates:
+    M1  win_rate >= 0.80:             84.00%  PASS
+    M2  mean warm/dijkstra <= 5.0:    5.10  FAIL
+    M3  paired t-test p < 0.01:       0.0000  PASS
+=================================================================
+
+  Results saved to runs\headline_25x25_full.json
