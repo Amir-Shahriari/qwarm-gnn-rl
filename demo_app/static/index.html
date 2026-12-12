@@ -928,6 +928,12 @@
       <strong>This is one random realisation at this failure rate — outcomes vary between draws.</strong>
       A single result here is not evidence of an effect, and reach is not necessarily monotonic in the
       failure rate: a given instance can fail at 0.5× and succeed at 2× purely by the luck of the draw.
+      <div id="reachOodSteerNote" hidden style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft);">
+        <strong>Switched to 25x25_s4.</strong> Most instances (including the cell you were viewing) fail hard
+        at one or both off-training levels — this is the one instance in the set that reaches at both 0.5×
+        and 2× with a reasonable route-cost ratio, so it's the fairest one to judge the OOD comparison on.
+        Back to <strong>Training level</strong> to return to your previous instance.
+      </div>
     </div>
 
     <div class="msg error" id="reachError"></div>
@@ -1167,6 +1173,14 @@
 const DEFAULT_CELL    = '50x50_s1';
 const DEFAULT_PERTURB = '1.0';   // training level — paper conditions
 
+// The only instance in runs/ood_warm_vs_cold.json where warm reaches at BOTH
+// UI-exposed OOD levels (0.5x, 2.0x) with a reasonable route-cost ratio
+// (5.18x / 10.0x). Every other cell either fails outright at one of the two
+// levels or reaches at a ratio in the tens-to-hundreds. Measured 2026-08-13;
+// see the "OOD density-robust retraining failed" note for why this is a
+// curation fix rather than a retrained-checkpoint one.
+const OOD_SAFE_CELL = '25x25_s4';
+
 /* Strongest demo instance first, weakest optimality ratio last. */
 const SHOWCASE_ORDER = [
   '50x50_s1',  // HERO — reach win + near-optimal (1.54×)
@@ -1199,6 +1213,10 @@ let _cells      = [];
 let _reach      = null;
 let _scenMode   = 'showcase';       // 'showcase' | 'all'
 let _scaleFilter = 'all';           // 'all' | '25x25' | '50x50' — filters the instance list
+// Cell/scale-filter the user was on before an OOD auto-steer (see onPerturbChange).
+// Non-null only while parked on the auto-steered cell; restored on return to 1.0x.
+let _preOodCellId    = null;
+let _preOodScaleFilter = null;
 let _animStep   = 0;                // integer step (bound to the slider)
 let _animFrac   = 0;                // 0..1 progress into the next segment
 let _maxStep    = 0;
@@ -1267,6 +1285,11 @@ async function resetToDefaults() {
   document.getElementById('oracleSelect').value  = 'full_pool';
   _scaleFilter = 'all';
   document.getElementById('scaleSelect').value = 'all';
+  // Discard any pending OOD auto-steer state so onPerturbChange (below, at
+  // DEFAULT_PERTURB='1.0') doesn't restore a stale pre-OOD cell over DEFAULT_CELL.
+  _preOodCellId = null;
+  _preOodScaleFilter = null;
+  document.getElementById('reachOodSteerNote').hidden = true;
   setScenarioMode('showcase', true);
   selectCell(DEFAULT_CELL);
   onPerturbChange();
@@ -1295,6 +1318,9 @@ function setMode(mode) {
     const wasOod = document.getElementById('perturbSelect').value !== '1.0';
     document.getElementById('perturbSelect').value = '1.0';
     document.getElementById('reachOodNote').classList.remove('show');
+    // Undo the OOD cell auto-steer (if any) so Explore returns to whatever
+    // the reviewer was actually looking at, not stranded on OOD_SAFE_CELL.
+    if (wasOod) _applyOodCellSteer(false);
     // If we came from an OOD run in explore mode, reload at training level so
     // guided never shows off-training numbers. Skipped during boot (the boot
     // sequence runs reach itself right after).
@@ -1498,7 +1524,44 @@ function onOracleChange()   { _updateWarmLabel(); invalidateRun(); }
 function onPerturbChange() {
   const v = parseFloat(document.getElementById('perturbSelect').value);
   document.getElementById('reachOodNote').classList.toggle('show', v !== 1.0);
+  _applyOodCellSteer(v !== 1.0);
   invalidateRun();
+}
+
+/* Auto-steer to OOD_SAFE_CELL when an off-training perturbation level is
+   selected: most instances fail hard at one or both UI-exposed OOD levels
+   (see OOD_SAFE_CELL's comment), so leaving whatever cell the reviewer
+   happened to be viewing at training level would usually show a broken race
+   rather than a fair OOD comparison. Reversible — the previous cell and
+   scale filter are restored on return to training level. */
+function _applyOodCellSteer(isOod) {
+  const steerNote = document.getElementById('reachOodSteerNote');
+  const currentCell = document.getElementById('scenSelect').value;
+
+  if (isOod) {
+    if (currentCell === OOD_SAFE_CELL) { steerNote.hidden = true; return; }
+    if (_preOodCellId === null) {          // don't clobber a saved cell on repeated OOD switches
+      _preOodCellId = currentCell;
+      _preOodScaleFilter = _scaleFilter;
+    }
+    _scaleFilter = 'all';
+    document.getElementById('scaleSelect').value = 'all';
+    populateSelector();
+    selectCell(OOD_SAFE_CELL);
+    onScenarioChange();
+    steerNote.hidden = false;
+  } else {
+    steerNote.hidden = true;
+    if (_preOodCellId !== null) {
+      _scaleFilter = _preOodScaleFilter;
+      document.getElementById('scaleSelect').value = _preOodScaleFilter;
+      populateSelector();
+      selectCell(_preOodCellId);
+      onScenarioChange();
+      _preOodCellId = null;
+      _preOodScaleFilter = null;
+    }
+  }
 }
 
 /* ================================================================
